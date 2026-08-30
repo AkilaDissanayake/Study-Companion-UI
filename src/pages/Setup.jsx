@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { X, Sun, Moon } from 'lucide-react';
+import { X, Sun, Moon, CheckCircle } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import heroImage from '../assets/hero.png';
 import Button from '../components/ui/Button';
@@ -48,7 +48,10 @@ export default function Setup() {
     <div className="auth-shell">
       {showPopup && (
         <div className="popup-overlay">
-          <div className="popup-card">✓ Login Successful!</div>
+          <div className="popup-card">
+            <CheckCircle size={22} />
+            Login Successful!
+          </div>
         </div>
       )}
 

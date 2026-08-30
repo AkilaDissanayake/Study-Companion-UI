@@ -1,16 +1,61 @@
-# React + Vite
+# Study Companion — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite single-page app for Study Companion: the AI tutor chat
+(streamed responses), file/subject management, quizzes, flashcards, and
+account/auth screens. Talks to the FastAPI backend in the sibling
+`Study Companion/` repo over a plain REST API with an HttpOnly session
+cookie.
 
-Currently, two official plugins are available:
+## Prerequisites
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js ^20.19.0 or >=22.12.0 (per Vite's requirement)
+- The backend running locally (see `../Study Companion/README.md`) — this app has nothing to talk to without it
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+cp .env.example .env
+```
 
-## Expanding the ESLint configuration
+`.env` variables:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Variable | Required | Notes |
+|---|---|---|
+| `VITE_BACKEND_URL` | Yes | Defaults to `http://localhost:8000` if unset |
+| `VITE_GOOGLE_CLIENT_ID` | Optional | Only needed for "Sign in with Google" |
+
+## Running
+
+```bash
+npm run dev
+```
+
+Opens on `http://localhost:5173` by default — the backend's CORS config
+expects the frontend at exactly that origin, so keep the default port unless
+you also update it on the backend.
+
+## Testing
+
+```bash
+npm test
+```
+
+Runs the Vitest suite (component tests with React Testing Library + jsdom,
+plus the streaming API client tests). No backend or network access required —
+everything the tests need is mocked.
+
+## Other scripts
+
+```bash
+npm run lint     # ESLint
+npm run build    # Production build
+npm run preview  # Preview the production build locally
+```
+
+## Project layout
+
+- `src/pages/` — routed pages (landing, auth, dashboard tabs)
+- `src/components/` — shared UI components (chat, sidebar, quiz/flashcard widgets, etc.)
+- `src/services/api.js` — all backend HTTP calls in one place
+- `src/context/` — auth and notification providers

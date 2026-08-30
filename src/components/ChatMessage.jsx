@@ -4,7 +4,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { FileText, ExternalLink } from 'lucide-react';
+import { FileText, ExternalLink, Globe } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import { downloadFileBlob } from '../services/api';
 import { useNotify } from '../context/NotificationContext';
@@ -46,6 +46,47 @@ class SafeMarkdown extends React.Component {
     );
   }
 }
+
+// ==========================================
+// CITATION CHIP HELPERS
+// ==========================================
+// Flattens a react-markdown link's `children` (string | node | array of
+// either) back into plain text so a citation label can be cleaned up.
+function getPlainText(node) {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(getPlainText).join('');
+  if (node?.props?.children != null) return getPlainText(node.props.children);
+  return '';
+}
+
+// The composer prompt cites local files as "[filename.pdf (Chunk X)](file://filename.pdf)" —
+// "(Chunk X)" is an internal retrieval detail, not something a student needs to see.
+function stripChunkSuffix(label) {
+  return label.replace(/\s*\(chunk\s+\d+\)\s*$/i, '').trim();
+}
+
+const citationChipStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '4px',
+  padding: '1px 9px 1px 7px',
+  margin: '0 2px',
+  borderRadius: 'var(--radius-full)',
+  fontSize: '0.82em',
+  fontWeight: 500,
+  lineHeight: '1.7',
+  verticalAlign: 'baseline',
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+  maxWidth: '240px',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  cursor: 'pointer',
+  border: '1px solid var(--color-primary-200)',
+  background: 'var(--color-info-bg)',
+  color: 'var(--color-primary-600)',
+  transition: `all var(--duration-base) var(--ease-standard)`,
+};
 
 // ---------------------------------------------------------
 // MAIN COMPONENT
@@ -119,25 +160,48 @@ export default function ChatMessage({ role, text, isError, currentSubject = "Gen
                   },
                   a(props) {
                     const { href, children } = props;
+                    const rawLabel = getPlainText(children);
+
+                    // Local file citation, e.g. [Bio101.pdf (Chunk 3)](file://Bio101.pdf)
                     if (href && href.startsWith('file://')) {
                       const filename = href.replace('file://', '');
+                      const displayLabel = stripChunkSuffix(rawLabel) || filename;
                       return (
                         <button
                           onClick={(e) => handleFileClick(e, filename)}
-                          style={{
-                            background: 'var(--color-info-bg)', border: '1px solid var(--color-primary-200)', borderRadius: 'var(--radius-sm)',
-                            color: 'var(--color-primary-600)', cursor: 'pointer', padding: '2px 8px', font: 'inherit', margin: '0 4px',
-                            width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '5px', transition: `all var(--duration-base) var(--ease-standard)`
-                          }}
-                          title={`Click to securely view ${filename}`}
+                          style={{ ...citationChipStyle, font: 'inherit' }}
+                          title={rawLabel ? `${rawLabel} — click to view` : `Click to view ${filename}`}
                         >
-                          <FileText size={14} /><span>{children}</span>
+                          <FileText size={13} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayLabel}</span>
                         </button>
                       );
                     }
+
+                    // Web citation, e.g. [Wikipedia](https://en.wikipedia.org/...)
+                    let displayLabel = rawLabel;
+                    let hostname = href;
+                    try {
+                      hostname = new URL(href).hostname.replace(/^www\./, '');
+                    } catch {
+                      // Not a fully-qualified URL (relative link, mailto:, etc.) — keep href as-is.
+                    }
+                    // If the model wrote the raw URL as the link text, show the hostname instead.
+                    if (!displayLabel || displayLabel === href) {
+                      displayLabel = hostname;
+                    }
+
                     return (
-                      <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-primary-500)', textDecoration: 'underline', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '3px', wordBreak: 'break-word'}}>
-                        <span>{children}</span><ExternalLink size={13} />
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={citationChipStyle}
+                        title={href}
+                      >
+                        <Globe size={13} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayLabel}</span>
+                        <ExternalLink size={11} />
                       </a>
                     );
                   },

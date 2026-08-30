@@ -8,8 +8,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import heroImage from '../assets/hero.png';
 import Button from '../components/ui/Button';
 import * as api from '../services/api';
+import useForceLightTheme from '../hooks/useForceLightTheme';
 
 export default function VerifyEmail() {
+  useForceLightTheme();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
 

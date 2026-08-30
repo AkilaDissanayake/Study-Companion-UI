@@ -7,10 +7,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { MessageSquareText, FileSearch, ClipboardList, Flame, Moon, ShieldCheck } from 'lucide-react';
-import heroImage from '../assets/hero.png';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import PricingSection from '../components/PricingSection';
+import HeroMockup from '../components/HeroMockup';
 import useInView from '../hooks/useInView';
 
 // Feature-Rich Showcase pattern: hero -> feature grid -> pricing/CTA.
@@ -102,17 +102,9 @@ export default function Landing() {
           </div>
         </div>
 
-        <img
-          src={heroImage}
-          alt=""
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            width: 260,
-            marginTop: 'var(--space-8)',
-            filter: 'hue-rotate(-40deg) saturate(1.15) brightness(1.05) drop-shadow(0 20px 40px rgba(0, 0, 0, 0.25))',
-          }}
-        />
+        <div style={{ position: 'relative', zIndex: 1, marginTop: 'var(--space-8)' }}>
+          <HeroMockup />
+        </div>
       </header>
 
       <section className="landing-section">

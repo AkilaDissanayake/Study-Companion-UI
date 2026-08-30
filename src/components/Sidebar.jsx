@@ -1,19 +1,19 @@
 /**
  * @file Sidebar.jsx
  * @description The main left-hand navigation menu for the dashboard.
- * Controls which tab is currently active and manages chat history deletion/actions.
+ * Active destination is driven by the router (NavLink), not local state.
  * Below 768px it becomes an off-canvas drawer (see `isMobileOpen`/`onCloseMobile`).
  */
 
 import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   PanelLeftClose,
   PanelLeftOpen,
   LayoutDashboard,
-  ClipboardList,
+  GraduationCap,
   MessageSquare,
   FolderOpen,
-  Layers,
   Settings as SettingsIcon,
   SquarePen,
   MoreVertical,
@@ -28,39 +28,36 @@ import IconButton from './ui/IconButton';
 import { Input } from './ui/Input';
 
 const NAV_ITEMS = [
-  { tab: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { tab: 'quizzes', label: 'My Quizzes', icon: ClipboardList },
-  { tab: 'flashcards', label: 'Flashcards', icon: Layers },
-  { tab: 'chat', label: 'AI Tutor', icon: MessageSquare },
-  { tab: 'files', label: 'My Files', icon: FolderOpen },
-  { tab: 'settings', label: 'Settings', icon: SettingsIcon },
+  { to: '/dashboard/overview', label: 'Overview', icon: LayoutDashboard },
+  { to: '/dashboard/assessments', label: 'Assessments', icon: GraduationCap },
+  { to: '/dashboard/chat', label: 'AI Tutor', icon: MessageSquare },
+  { to: '/dashboard/library', label: 'My Files', icon: FolderOpen },
+  { to: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
+const cx = (...classes) => classes.filter(Boolean).join(' ');
+
 // Resets a native <button> to look unstyled, so it can carry arbitrary
-// visual styles (nav rows, chat-row titles) without browser button chrome.
-// `all: 'unset'` must stay the first key — later keys in the same object
-// still override it, same as CSS cascade within one declaration block.
+// visual styles (chat-row titles, dropdown items) without browser button
+// chrome. Tailwind has no utility for `all: unset`, so this stays the one
+// deliberate inline-style holdout in an otherwise Tailwind-native file.
 const buttonReset = { all: 'unset', cursor: 'pointer', boxSizing: 'border-box' };
 
-export default function Sidebar({
-  activeTab,
-  setActiveTab,
-  isCollapsed,
-  setIsCollapsed,
-  activeSessionId,
-  setActiveSessionId,
-  setActiveQuizId,
-  refreshTrigger,
-  isMobileOpen,
-  onCloseMobile,
-}) {
+export default function Sidebar({ isCollapsed, setIsCollapsed, isMobileOpen, onCloseMobile }) {
   const notify = useNotify();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const isChatRoute = location.pathname === '/dashboard/chat';
+  const activeSessionId = searchParams.get('session');
+
   const [chatHistory, setChatHistory] = useState([]);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
 
   // Due-flashcard count badge — fetched once on mount, same pattern as
   // Topbar's streak chip. Silent on failure: a glanceable nudge, not a
-  // critical path.
+  // critical path. Renders on the merged "Assessments" nav row.
   const [dueFlashcardCount, setDueFlashcardCount] = useState(0);
   useEffect(() => {
     let cancelled = false;
@@ -95,12 +92,13 @@ export default function Sidebar({
     };
   }, []);
 
-  // Fetch chat list whenever the chat tab is active or sessions change
+  // Fetch chat list whenever the chat route is active or the session changes
   useEffect(() => {
-    if (activeTab === 'chat') {
+    if (isChatRoute) {
       fetchChats();
     }
-  }, [activeTab, activeSessionId, refreshTrigger]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isChatRoute, activeSessionId]);
 
   const fetchChats = async () => {
     try {
@@ -124,8 +122,7 @@ export default function Sidebar({
     try {
       const response = await generateChatQuiz(chat.session_id);
       if (response.status === 'success') {
-        if (setActiveQuizId) setActiveQuizId(response.data.quiz_id);
-        setActiveTab('quizzes');
+        navigate(`/dashboard/assessments?view=quizzes&quiz=${response.data.quiz_id}`);
       }
     } catch (error) {
       notify.error(error.message || 'Failed to generate quiz. Please try again.', {
@@ -146,7 +143,7 @@ export default function Sidebar({
     try {
       await deleteChatSession(chatToDelete.session_id);
       if (activeSessionId === chatToDelete.session_id) {
-        setActiveSessionId(null);
+        navigate('/dashboard/chat');
       }
       await fetchChats();
     } catch (err) {
@@ -164,43 +161,6 @@ export default function Sidebar({
     return title.toLowerCase().includes(chatSearchQuery.trim().toLowerCase());
   });
 
-  const handleNavSelect = (tab) => {
-    setActiveTab(tab);
-    if (tab === 'quizzes' && setActiveQuizId) setActiveQuizId(null);
-    // Auto-close the off-canvas drawer on mobile so picking a destination
-    // doesn't leave the drawer covering the content it just navigated to.
-    if (onCloseMobile) onCloseMobile();
-  };
-
-  // ── Shared nav row style helper (now applied to the wrapping div, since
-  // the clickable label itself is a real <button> — see buttonReset above) ──
-
-  const navRowStyle = (tab) => ({
-    margin: '2px 8px',
-    borderRadius: 'var(--radius-md)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: isCollapsed ? 'center' : 'space-between',
-    transition: `background-color var(--duration-base) var(--ease-standard)`,
-    backgroundColor: activeTab === tab ? 'var(--color-sidebar-surface-hover)' : 'transparent',
-  });
-
-  const navButtonStyle = (tab) => ({
-    ...buttonReset,
-    flex: 1,
-    minWidth: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: isCollapsed ? 'center' : 'flex-start',
-    gap: 'var(--space-3)',
-    padding: isCollapsed ? '12px 0' : '10px 16px',
-    fontSize: 'var(--font-size-body-sm)',
-    fontFamily: 'var(--font-body)',
-    fontWeight: 500,
-    whiteSpace: 'nowrap',
-    color: activeTab === tab ? 'var(--color-sidebar-text)' : 'var(--color-sidebar-text-muted)',
-  });
-
   return (
     <>
       <ConfirmDialog
@@ -210,254 +170,195 @@ export default function Sidebar({
         message="Are you sure you want to delete this chat? This action cannot be undone."
       />
 
-      {/* Mobile-only backdrop — CSS keeps this inert (display:none) above
-          768px regardless of state, so it can never strand an overlay. */}
-      {isMobileOpen && <div className="sidebar-scrim" onClick={onCloseMobile} />}
+      {/* Mobile-only backdrop — hidden above 768px regardless of state via md:hidden. */}
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 z-40 animate-[fadeIn_var(--duration-base)_var(--ease-standard)] bg-black/50 md:hidden"
+          onClick={onCloseMobile}
+        />
+      )}
 
-      <div className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}>
+      <div
+        className={cx(
+          'fixed inset-y-0 left-0 z-50 flex h-dvh flex-shrink-0 flex-col overflow-hidden bg-sidebar-bg text-sidebar-text transition-[width,transform] duration-300 ease-in-out',
+          'md:static md:h-dvh md:translate-x-0',
+          isMobileOpen ? 'w-[260px] translate-x-0' : 'w-[260px] -translate-x-full',
+          isCollapsed ? 'md:w-[68px]' : 'md:w-[250px]'
+        )}
+      >
         {/* ── Header ── */}
-        <div className="sidebar-header">
-          {!isCollapsed && <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', color: 'var(--color-sidebar-text)' }}>Study Companion</h2>}
+        <div className="flex min-h-[60px] items-center justify-between border-b border-sidebar-border p-4 box-border">
+          {!isCollapsed && <h2 className="m-0 font-[family-name:var(--font-display)] text-sidebar-text">Study Companion</h2>}
           <IconButton
             variant="sidebar"
+            size={44}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             onClick={() => setIsCollapsed(!isCollapsed)}
             icon={isCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+            className="cursor-pointer"
           />
         </div>
 
         {/* ── Navigation ── */}
-        <ul style={{ padding: '8px 0' }}>
-          {NAV_ITEMS.map(({ tab, label, icon: Icon }) => (
-            <React.Fragment key={tab}>
-              <li style={navRowStyle(tab)}>
-                <button
-                  type="button"
-                  style={navButtonStyle(tab)}
-                  title={isCollapsed ? label : undefined}
-                  aria-current={activeTab === tab ? 'page' : undefined}
-                  onClick={() => handleNavSelect(tab)}
+        <ul className="m-0 list-none overflow-y-auto py-2">
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+            const isActive = location.pathname === to;
+            return (
+              <React.Fragment key={to}>
+                <li
+                  className={cx(
+                    'mx-2 my-0.5 flex items-center rounded-md transition-colors duration-200',
+                    isCollapsed ? 'justify-center' : 'justify-between',
+                    isActive ? 'bg-sidebar-surface-hover' : 'hover:bg-sidebar-surface-hover'
+                  )}
                 >
-                  <Icon size={18} style={{ flexShrink: 0 }} />
-                  {!isCollapsed && (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', minWidth: 0 }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-                      {tab === 'flashcards' && dueFlashcardCount > 0 && (
-                        <span
-                          title={`${dueFlashcardCount} card${dueFlashcardCount === 1 ? '' : 's'} due for review`}
-                          style={{
-                            flexShrink: 0,
-                            minWidth: 18,
-                            height: 18,
-                            padding: '0 5px',
-                            borderRadius: 'var(--radius-full)',
-                            background: 'var(--color-primary-500)',
-                            color: 'var(--color-on-primary)',
-                            fontSize: 'var(--font-size-caption)',
-                            fontWeight: 700,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontVariantNumeric: 'tabular-nums',
-                          }}
-                        >
-                          {dueFlashcardCount}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                </button>
-
-                {tab === 'chat' && activeTab === 'chat' && !isCollapsed && (
-                  <IconButton
-                    variant="sidebar"
-                    size={28}
-                    title="New Chat"
-                    aria-label="Start a new chat"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveSessionId(null);
-                    }}
-                    icon={<SquarePen size={16} />}
-                    style={{ marginRight: 'var(--space-2)' }}
-                  />
-                )}
-              </li>
-
-              {/* Chat history sub-list — rendered directly under the AI Tutor item */}
-              {tab === 'chat' && activeTab === 'chat' && !isCollapsed && chatHistory.length > 0 && (
-                <div style={{ margin: '8px 8px 16px 20px' }}>
-                  <div style={{ padding: '0 0 0 8px' }}>
-                    <Input
-                      iconLeft={<Search size={14} />}
-                      placeholder="Search chats..."
-                      aria-label="Search chats by title"
-                      value={chatSearchQuery}
-                      onChange={(e) => setChatSearchQuery(e.target.value)}
-                      style={{
-                        padding: '6px 10px 6px 30px',
-                        fontSize: 'var(--font-size-body-sm)',
-                        background: 'var(--color-sidebar-surface-hover)',
-                        borderColor: 'var(--color-sidebar-border)',
-                        color: 'var(--color-sidebar-text)',
-                      }}
-                    />
-                  </div>
-
-                  {filteredChatHistory.length === 0 ? (
-                    <p
-                      style={{
-                        padding: '10px 8px 0 12px',
-                        margin: 0,
-                        fontSize: 'var(--font-size-body-sm)',
-                        color: 'var(--color-sidebar-text-muted)',
-                      }}
-                    >
-                      No matching chats.
-                    </p>
-                  ) : (
-                    <ul
-                      style={{
-                        padding: '0 0 0 8px',
-                        margin: '8px 0 0',
-                        fontSize: 'var(--font-size-body-sm)',
-                        listStyleType: 'none',
-                        borderLeft: '1px solid var(--color-sidebar-border)',
-                      }}
-                    >
-                      {filteredChatHistory.map((chat) => {
-                        const chatTitle = chat.title?.trim() ? chat.title : 'New Chat';
-                        const isActive = activeSessionId === chat.session_id;
-                        return (
-                          <li
-                            key={chat.session_id}
-                            style={{
-                              margin: '2px 0',
-                              borderRadius: 'var(--radius-sm)',
-                              backgroundColor: isActive ? 'var(--color-sidebar-surface-hover)' : 'transparent',
-                              display: 'grid',
-                              gridTemplateColumns: '1fr auto',
-                              alignItems: 'center',
-                              transition: `background-color var(--duration-base) var(--ease-standard)`,
-                            }}
-                            onMouseEnter={(e) => {
-                              if (!isActive) e.currentTarget.style.backgroundColor = 'var(--color-sidebar-surface-hover)';
-                            }}
-                            onMouseLeave={(e) => {
-                              if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
-                            }}
+                  <NavLink
+                    to={to}
+                    title={isCollapsed ? label : undefined}
+                    onClick={onCloseMobile}
+                    className={cx(
+                      'flex min-w-0 flex-1 cursor-pointer items-center gap-3 whitespace-nowrap rounded-md text-sm font-medium',
+                      isCollapsed ? 'justify-center px-0 py-3' : 'justify-start px-4 py-2.5',
+                      isActive ? 'text-sidebar-text' : 'text-sidebar-text-muted'
+                    )}
+                  >
+                    <Icon size={18} className="flex-shrink-0" />
+                    {!isCollapsed && (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="overflow-hidden text-ellipsis">{label}</span>
+                        {to === '/dashboard/assessments' && dueFlashcardCount > 0 && (
+                          <span
+                            title={`${dueFlashcardCount} card${dueFlashcardCount === 1 ? '' : 's'} due for review`}
+                            className="flex h-[18px] min-w-[18px] flex-shrink-0 items-center justify-center rounded-full bg-primary-500 px-[5px] text-[11px] font-bold text-on-primary [font-variant-numeric:tabular-nums]"
                           >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveSessionId(chat.session_id);
-                                if (onCloseMobile) onCloseMobile();
-                              }}
-                              title={chatTitle}
-                              aria-current={isActive ? 'true' : undefined}
-                              style={{
-                                ...buttonReset,
-                                padding: '8px 8px 8px 12px',
-                                minWidth: 0,
-                                textAlign: 'left',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                color: 'var(--color-sidebar-text)',
-                                fontFamily: 'var(--font-body)',
-                                fontSize: 'var(--font-size-body-sm)',
-                                fontWeight: isActive ? 600 : 400,
-                              }}
-                            >
-                              {chatTitle}
-                            </button>
+                            {dueFlashcardCount}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </NavLink>
 
-                            {/* Three-dot menu — sibling of the select button, never nested inside it */}
-                            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                              <IconButton
-                                variant="sidebar"
-                                size={26}
-                                aria-label={`More options for ${chatTitle}`}
-                                aria-haspopup="menu"
-                                aria-expanded={openMenuId === chat.session_id}
-                                onClick={(e) => toggleMenu(e, chat.session_id)}
-                                icon={<MoreVertical size={16} />}
-                              />
-
-                              {/* Dropdown */}
-                              {openMenuId === chat.session_id && (
-                                <div
-                                  role="menu"
-                                  style={{
-                                    position: 'absolute',
-                                    right: 0,
-                                    top: '100%',
-                                    marginTop: '4px',
-                                    backgroundColor: 'var(--color-surface)',
-                                    borderRadius: 'var(--radius-md)',
-                                    boxShadow: 'var(--shadow-md)',
-                                    minWidth: '170px',
-                                    zIndex: 100,
-                                    overflow: 'hidden',
-                                    border: '1px solid var(--color-border)',
-                                  }}
-                                >
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={(e) => handleGenerateQuiz(e, chat)}
-                                    style={{
-                                      ...buttonReset,
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      width: '100%',
-                                      padding: '10px 12px',
-                                      color: 'var(--color-text-primary)',
-                                      fontFamily: 'var(--font-body)',
-                                      fontSize: 'var(--font-size-body-sm)',
-                                      transition: 'background-color var(--duration-base) var(--ease-standard)',
-                                    }}
-                                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--color-surface-hover)')}
-                                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                  >
-                                    <Wand2 size={16} style={{ marginRight: '8px' }} />
-                                    Generate Quiz
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={(e) => handleDeleteClick(e, chat)}
-                                    style={{
-                                      ...buttonReset,
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      width: '100%',
-                                      padding: '10px 12px',
-                                      color: 'var(--color-danger)',
-                                      fontFamily: 'var(--font-body)',
-                                      fontSize: 'var(--font-size-body-sm)',
-                                      borderTop: '1px solid var(--color-border)',
-                                      transition: 'background-color var(--duration-base) var(--ease-standard)',
-                                    }}
-                                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--color-danger-bg)')}
-                                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                  >
-                                    <Trash2 size={16} style={{ marginRight: '8px' }} />
-                                    Delete
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                  {to === '/dashboard/chat' && isChatRoute && !isCollapsed && (
+                    <IconButton
+                      variant="sidebar"
+                      size={44}
+                      title="New Chat"
+                      aria-label="Start a new chat"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate('/dashboard/chat');
+                      }}
+                      icon={<SquarePen size={16} />}
+                      className="mr-1 cursor-pointer"
+                    />
                   )}
-                </div>
-              )}
-            </React.Fragment>
-          ))}
+                </li>
+
+                {/* Chat history sub-list — rendered directly under the AI Tutor item */}
+                {to === '/dashboard/chat' && isChatRoute && !isCollapsed && chatHistory.length > 0 && (
+                  <div className="mx-2 mb-4 ml-5 mt-0">
+                    <div className="pl-2">
+                      <Input
+                        iconLeft={<Search size={14} />}
+                        placeholder="Search chats..."
+                        aria-label="Search chats by title"
+                        value={chatSearchQuery}
+                        onChange={(e) => setChatSearchQuery(e.target.value)}
+                        style={{
+                          padding: '6px 10px 6px 30px',
+                          fontSize: 'var(--font-size-body-sm)',
+                          background: 'var(--color-sidebar-surface-hover)',
+                          borderColor: 'var(--color-sidebar-border)',
+                          color: 'var(--color-sidebar-text)',
+                        }}
+                      />
+                    </div>
+
+                    {filteredChatHistory.length === 0 ? (
+                      <p className="m-0 py-0 pl-3 pt-2.5 text-sm text-sidebar-text-muted">No matching chats.</p>
+                    ) : (
+                      <ul className="m-2 mt-2 list-none border-l border-sidebar-border pl-2 text-sm">
+                        {filteredChatHistory.map((chat) => {
+                          const chatTitle = chat.title?.trim() ? chat.title : 'New Chat';
+                          const isActiveChat = activeSessionId === chat.session_id;
+                          return (
+                            <li
+                              key={chat.session_id}
+                              className={cx(
+                                'my-0.5 grid grid-cols-[1fr_auto] items-center rounded-sm transition-colors duration-200',
+                                isActiveChat ? 'bg-sidebar-surface-hover' : 'hover:bg-sidebar-surface-hover'
+                              )}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigate(`/dashboard/chat?session=${chat.session_id}`);
+                                  if (onCloseMobile) onCloseMobile();
+                                }}
+                                title={chatTitle}
+                                aria-current={isActiveChat ? 'true' : undefined}
+                                style={buttonReset}
+                                className={cx(
+                                  'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap py-2 pl-3 pr-2 text-left font-[family-name:var(--font-body)] text-sidebar-text',
+                                  isActiveChat ? 'font-semibold' : 'font-normal'
+                                )}
+                              >
+                                {chatTitle}
+                              </button>
+
+                              {/* Three-dot menu — sibling of the select button, never nested inside it */}
+                              <div className="relative flex items-center">
+                                <IconButton
+                                  variant="sidebar"
+                                  size={44}
+                                  aria-label={`More options for ${chatTitle}`}
+                                  aria-haspopup="menu"
+                                  aria-expanded={openMenuId === chat.session_id}
+                                  onClick={(e) => toggleMenu(e, chat.session_id)}
+                                  icon={<MoreVertical size={16} />}
+                                  className="cursor-pointer"
+                                />
+
+                                {/* Dropdown */}
+                                {openMenuId === chat.session_id && (
+                                  <div
+                                    role="menu"
+                                    className="absolute right-0 top-full z-[60] mt-1 min-w-[170px] overflow-hidden rounded-md border border-border bg-surface shadow-md"
+                                  >
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={(e) => handleGenerateQuiz(e, chat)}
+                                      style={buttonReset}
+                                      className="flex w-full items-center px-3 py-2.5 font-[family-name:var(--font-body)] text-sm text-text-primary transition-colors duration-200 hover:bg-surface-hover"
+                                    >
+                                      <Wand2 size={16} className="mr-2" />
+                                      Generate Quiz
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={(e) => handleDeleteClick(e, chat)}
+                                      style={buttonReset}
+                                      className="flex w-full items-center border-t border-border px-3 py-2.5 font-[family-name:var(--font-body)] text-sm text-danger transition-colors duration-200 hover:bg-danger-bg"
+                                    >
+                                      <Trash2 size={16} className="mr-2" />
+                                      Delete
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
         </ul>
       </div>
     </>

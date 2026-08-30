@@ -307,17 +307,66 @@ export async function deleteSubject(subject) {
 // CHAT API
 // ==========================================
 /**
- * Sends a raw question to the backend and retrieves the AI's response.
+ * Sends a raw question to the backend and streams the AI's response back as
+ * Server-Sent Events, invoking callbacks as tokens/completion arrive instead
+ * of waiting for one blocking JSON response.
  * @param {string} raw_question - The student's question.
  * @param {string|null} session_id - The active chat session ID. Null creates a new chat.
+ * @param {Object} [callbacks]
+ * @param {(content: string) => void} [callbacks.onToken] - Called with each streamed text chunk, in order.
+ * @param {(meta: {session_id: string, status: string, used_tools: boolean}) => void} [callbacks.onDone] - Called once after the stream completes successfully.
+ * @returns {Promise<void>}
  */
-export async function sendChatMessage(raw_question, session_id = null) {
-  return request(`${API_BASE_URL}/chat`, {
-    method: 'POST',
-    headers: jsonHeaders,
-    // Send session_id instead of chat_history!
-    body: JSON.stringify({ raw_question, session_id }),
-  });
+export async function sendChatMessage(raw_question, session_id = null, { onToken, onDone } = {}) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE_URL}/chat`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: jsonHeaders,
+      // Send session_id instead of chat_history!
+      body: JSON.stringify({ raw_question, session_id }),
+    });
+  } catch {
+    throw new ApiError({ status: 0, message: 'Network error. Please check your connection.', isNetworkError: true });
+  }
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const { message, fieldErrors } = parseErrorBody(body, res.status);
+    notifyIfUnauthorized(res.status);
+    throw new ApiError({ status: res.status, message, fieldErrors, rawDetail: body?.detail });
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const frames = buffer.split('\n\n');
+    // The last split chunk may be a partial frame the server hasn't finished
+    // sending yet — hold onto it and complete it with the next read().
+    buffer = frames.pop();
+
+    for (const frame of frames) {
+      const line = frame.trim();
+      if (!line.startsWith('data: ')) continue;
+
+      const payload = JSON.parse(line.slice('data: '.length));
+
+      if (payload.type === 'token') {
+        onToken?.(payload.content);
+      } else if (payload.type === 'done') {
+        onDone?.(payload);
+      } else if (payload.type === 'error') {
+        throw new ApiError({ status: res.status, message: payload.message || 'Something went wrong.' });
+      }
+    }
+  }
 }
 
 // Fetch the list of chats for the sidebar

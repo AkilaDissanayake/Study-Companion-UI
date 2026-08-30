@@ -8,9 +8,11 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import useForceLightTheme from '../hooks/useForceLightTheme';
 
 export default function PublicOnlyRoute({ children }) {
   const { userId, isLoading } = useAuth();
+  useForceLightTheme();
 
   if (isLoading) {
     return <div className="center-wrapper">Loading...</div>;

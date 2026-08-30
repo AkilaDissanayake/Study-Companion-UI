@@ -8,7 +8,7 @@
  * verification, password reset) lives in the relevant page component.
  */
 
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -17,7 +17,12 @@ import VerifyEmail from './pages/VerifyEmail';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Setup from './pages/Setup';
-import Dashboard from './pages/Dashboard';
+import AppLayout from './layouts/AppLayout';
+import OverviewRoute from './pages/dashboard/OverviewRoute';
+import ChatRoute from './pages/dashboard/ChatRoute';
+import AssessmentsPage from './pages/dashboard/AssessmentsPage';
+import LibraryRoute from './pages/dashboard/LibraryRoute';
+import SettingsRoute from './pages/dashboard/SettingsRoute';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicOnlyRoute from './components/PublicOnlyRoute';
 import { useAuth } from './context/AuthContext';
@@ -63,7 +68,16 @@ function App() {
       <Route path="/verify-email" element={<VerifyEmail />} />
 
       <Route path="/setup" element={<ProtectedRoute><Setup /></ProtectedRoute>} />
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+
+      <Route path="/dashboard" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+        <Route index element={<Navigate to="overview" replace />} />
+        <Route path="overview" element={<OverviewRoute />} />
+        <Route path="chat" element={<ChatRoute />} />
+        <Route path="assessments" element={<AssessmentsPage />} />
+        <Route path="library" element={<LibraryRoute />} />
+        <Route path="settings" element={<SettingsRoute />} />
+        <Route path="*" element={<Navigate to="overview" replace />} />
+      </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

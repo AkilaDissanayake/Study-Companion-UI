@@ -111,34 +111,63 @@ export default function ChatTab({ activeSessionId, setActiveSessionId, setRefres
       textareaRef.current.style.height = '54px';
     }
 
+    const botMsgId = `bot-${Date.now()}`;
+    let streamedText = "";
+    let flushedText = "";
+    let botMessageStarted = false;
+    let flushTimer = null;
+
+    // Batches incoming tokens and pushes them into state on a short cadence
+    // instead of on every single token, so the Markdown renderer sees whole
+    // words/clauses rather than a string growing one token at a time (which
+    // makes unclosed links/code fences/math flicker before they close).
+    const flush = () => {
+      if (streamedText === flushedText) return;
+      flushedText = streamedText;
+      setMessages(prev => prev.map(m => (m.id === botMsgId ? { ...m, text: flushedText } : m)));
+    };
+
     try {
-      const response = await sendChatMessage(userMsg.text, sessionId);
+      await sendChatMessage(userMsg.text, sessionId, {
+        onToken: (content) => {
+          streamedText += content;
 
-      if (response.status === "success") {
-        setMessages(prev => [...prev, { id: `bot-${Date.now()}`, role: "bot", text: response.data.response, fresh: true }]);
+          if (!botMessageStarted) {
+            botMessageStarted = true;
+            setIsLoading(false);
+            setMessages(prev => [...prev, { id: botMsgId, role: "bot", text: "", fresh: true }]);
+            flushTimer = setInterval(flush, 70);
+          }
+        },
+        onDone: ({ session_id: newSessionId }) => {
+          if (!sessionId && newSessionId) {
+            setSessionId(newSessionId);
+          }
 
-        if (!sessionId && response.data.session_id) {
-          setSessionId(response.data.session_id);
-        }
+          // 🚀 Trigger sidebar to auto-update chat list without manual page refresh
+          if (setRefreshSidebarTrigger) {
+            setRefreshSidebarTrigger(prev => prev + 1);
+          }
+        },
+      });
 
-        // 🚀 Trigger sidebar to auto-update chat list without manual page refresh
-        if (setRefreshSidebarTrigger) {
-          setRefreshSidebarTrigger(prev => prev + 1);
-        }
-      }
+      // Catch any tokens that arrived after the last timer tick.
+      flush();
     } catch (error) {
       console.error("Chat Error:", error);
+      flush();
       setMessages(prev => [
         ...prev,
         {
           id: `error-${Date.now()}`,
           role: "bot",
-          text: `⚠️ **System Error:** Connection failed.\n\n*Details: ${error.message}*`,
+          text: `**System Error:** Connection failed.\n\n*Details: ${error.message}*`,
           isError: true,
           fresh: true
         }
       ]);
     } finally {
+      if (flushTimer) clearInterval(flushTimer);
       setIsLoading(false);
       setAutoScrollEnabled(true);
       scrollToBottom("smooth");
