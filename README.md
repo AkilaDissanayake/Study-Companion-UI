@@ -1,15 +1,20 @@
 # Study Companion — Frontend
 
-React 19 + Vite single-page app for Study Companion: the AI tutor chat
-(streamed responses), file/subject management, quizzes, flashcards, and
-account/auth screens. Talks to the FastAPI backend in the sibling
-`Study Companion/` repo over a plain REST API with an HttpOnly session
-cookie.
+React 19 + Vite single-page app for Study Companion. It provides:
+
+- the AI tutor chat, with streamed answers and thumbs up/down feedback
+- file and subject management
+- quizzes and spaced-repetition flashcards
+- the study overview (streaks, badges)
+- the landing and pricing page
+- account and auth screens
+
+It talks to the FastAPI backend in the sibling `Study Companion/` repo over REST, plus Server-Sent Events for chat. Authentication uses an HttpOnly session cookie.
 
 ## Prerequisites
 
-- Node.js ^20.19.0 or >=22.12.0 (per Vite's requirement)
-- The backend running locally (see `../Study Companion/README.md`) — this app has nothing to talk to without it
+- Node.js ^20.19.0 or >=22.12.0 (Vite 8's requirement)
+- The backend running locally (see `../Study Companion/README.md`). The app has nothing to talk to without it.
 
 ## Setup
 
@@ -31,9 +36,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Opens on `http://localhost:5173` by default — the backend's CORS config
-expects the frontend at exactly that origin, so keep the default port unless
-you also update it on the backend.
+The app opens on `http://localhost:5173` by default. The backend's CORS config only allows exactly that origin, so keep the default port unless you also change it in the backend's `main.py`.
 
 ## Testing
 
@@ -41,21 +44,35 @@ you also update it on the backend.
 npm test
 ```
 
-Runs the Vitest suite (component tests with React Testing Library + jsdom,
-plus the streaming API client tests). No backend or network access required —
-everything the tests need is mocked.
+This runs the Vitest suite: 4 files, 26 tests covering the streaming chat client, the chat view (rendered through `ChatRoute`, including switching chats and new-chat URLs), chat citation rendering and message feedback. The tests use React Testing Library and jsdom, and need no backend or network access because everything is mocked.
 
 ## Other scripts
 
 ```bash
-npm run lint     # ESLint
-npm run build    # Production build
+npm run lint     # ESLint — currently fails with 52 problems, mostly unused `React` imports
+npm run build    # Production build (one ~1.4 MB JS chunk; no code splitting yet)
 npm run preview  # Preview the production build locally
 ```
 
 ## Project layout
 
-- `src/pages/` — routed pages (landing, auth, dashboard tabs)
-- `src/components/` — shared UI components (chat, sidebar, quiz/flashcard widgets, etc.)
-- `src/services/api.js` — all backend HTTP calls in one place
-- `src/context/` — auth and notification providers
+- `src/App.jsx`: the route table, plus the bridge that turns any 401/403 into "session expired" handling
+- `src/pages/`: public and auth pages (Landing, Login, Signup, VerifyEmail, ForgotPassword, ResetPassword, Setup)
+- `src/layouts/AppLayout.jsx`: the authenticated `/dashboard/*` shell (sidebar, top bar, shared hooks)
+- `src/pages/dashboard/`: route wrappers for each dashboard route, listed below
+- `src/components/`: feature components (chat, quizzes, flashcards, file manager, sidebar, …)
+- `src/components/ui/`: the in-house primitive kit (Button, Card, Modal, Toast, …)
+- `src/services/api.js`: every backend call in one place; `ApiError.js` normalises error shapes
+- `src/context/`: auth and notification providers
+- `src/hooks/`: file-manager, settings and theme hooks
+- `src/index.css`: Tailwind v4 import, design tokens (`@theme`) and legacy component CSS
+
+Dashboard routes:
+
+| Route | Shows |
+|---|---|
+| `/dashboard/overview` | Study overview |
+| `/dashboard/chat?session=<id>` | AI tutor chat |
+| `/dashboard/assessments?view=quizzes\|flashcards&quiz=<id>` | Quizzes and flashcards |
+| `/dashboard/library` | Files and subjects |
+| `/dashboard/settings` | Theme and language |
