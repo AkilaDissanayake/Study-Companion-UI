@@ -15,14 +15,12 @@
  */
 
 import { useState, useCallback } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { useNotify } from '../context/NotificationContext';
 import * as api from '../services/api';
 
 const UPLOAD_SUCCESS_RESET_MS = 2500;
 
 export function useFileManager() {
-  const { userId } = useAuth();
   const notify = useNotify();
 
   // --- File listing state ---
@@ -131,7 +129,7 @@ export function useFileManager() {
         setIsAddingSubject(false);
         setNewSubject('');
         api
-          .saveUserConfig({ filename: `${userId}.json`, data: { subjects: updatedSubjects } })
+          .saveUserConfig({ data: { subjects: updatedSubjects } })
           .catch(() => notify.error('Files uploaded, but the new subject could not be saved to your profile.'));
       }
 

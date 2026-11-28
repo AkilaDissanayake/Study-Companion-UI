@@ -10,11 +10,9 @@
 
 import { useState } from 'react';
 import * as api from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import { useNotify } from '../context/NotificationContext';
 
 export function useSettings(initialTheme = 'light', initialLanguage = 'english') {
-  const { userId } = useAuth();
   const notify = useNotify();
   const [theme, setTheme] = useState(initialTheme);
   const [language, setLanguage] = useState(initialLanguage);
@@ -35,9 +33,8 @@ export function useSettings(initialTheme = 'light', initialLanguage = 'english')
     const finalLanguage = isSkip ? 'english' : language;
 
     try {
-      // Backend's ConfigPayload requires `filename` — the user's config is stored as `{user_id}.json`
+      // The backend always writes the logged-in user's own config file.
       await api.saveUserConfig({
-        filename: `${userId}.json`,
         data: { theme: finalTheme, language: finalLanguage },
       }, isSkip);
 
