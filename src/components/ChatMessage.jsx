@@ -8,6 +8,7 @@ import { FileText, ExternalLink, Globe } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import { downloadFileBlob } from '../services/api';
 import { useNotify } from '../context/NotificationContext';
+import MessageFeedback from './MessageFeedback';
 
 // ==========================================
 // 1. BULLETPROOF MARKDOWN ERROR BOUNDARY
@@ -101,12 +102,25 @@ const citationChipStyle = {
 // ---------------------------------------------------------
 // MAIN COMPONENT
 // ---------------------------------------------------------
-export default function ChatMessage({ role, text, isError, currentSubject = "General" }) {
+export default function ChatMessage({
+  role,
+  text,
+  isError,
+  messageId,
+  sessionId,
+  feedback,
+  isStreaming = false,
+  onFeedbackChange,
+}) {
   const notify = useNotify();
 
   if (!text && text !== "") return null;
 
   const isBot = role === 'bot' || role === 'ai';
+  // Only answers the server has saved (and given an id) can be rated —
+  // not while streaming, not error bubbles, not the temporary `bot-*` id.
+  const canRate = isBot && !isError && !isStreaming && Boolean(sessionId && messageId && onFeedbackChange)
+    && !/^(bot|error)-/.test(messageId);
   let rawContent = typeof text === 'string' ? text : String(text || "");
 
   // Scrub common LLM syntax hallucinations for Math
@@ -133,8 +147,8 @@ export default function ChatMessage({ role, text, isError, currentSubject = "Gen
 
   return (
     <div style={{
-      display: 'flex', width: '100%', marginBottom: 'var(--space-4)',
-      justifyContent: isBot ? 'flex-start' : 'flex-end',
+      display: 'flex', flexDirection: 'column', width: '100%', marginBottom: 'var(--space-4)',
+      alignItems: isBot ? 'flex-start' : 'flex-end',
     }}>
       <div style={{
         maxWidth: '85%', padding: '16px 20px', borderRadius: 'var(--radius-lg)',
@@ -255,6 +269,14 @@ export default function ChatMessage({ role, text, isError, currentSubject = "Gen
           <p style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: '1.65', wordBreak: 'break-word' }}>{rawContent}</p>
         )}
       </div>
+      {canRate && (
+        <MessageFeedback
+          sessionId={sessionId}
+          messageId={messageId}
+          feedback={feedback}
+          onChange={(next) => onFeedbackChange(messageId, next)}
+        />
+      )}
     </div>
   );
 }

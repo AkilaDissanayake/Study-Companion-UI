@@ -573,6 +573,80 @@ p {
   animation: messageEnter var(--duration-slow) var(--ease-standard);
 }
 
+/* Per-message feedback (MessageFeedback.jsx). Thumbs stay muted until used so
+   they don't compete with the answer; the active one fills with a semantic
+   color *and* a filled icon, so state never relies on color alone. */
+.feedback-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.feedback-thumb:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.feedback-thumb:active,
+.feedback-chip:active {
+  transform: scale(0.94);
+}
+
+.feedback-thumb[data-active="up"] {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+}
+
+.feedback-thumb[data-active="down"] {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.feedback-chip {
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.feedback-chip:hover {
+  background: var(--color-surface-hover);
+}
+
+.feedback-chip[aria-pressed="true"] {
+  background: var(--color-primary-500);
+  border-color: var(--color-primary-500);
+  color: var(--color-on-primary);
+}
+
+@keyframes feedbackPanelEnter {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.feedback-panel {
+  animation: feedbackPanelEnter 180ms var(--ease-standard);
+}
+
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

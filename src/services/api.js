@@ -318,7 +318,7 @@ export async function deleteSubject(subject) {
  * @param {string|null} session_id - The active chat session ID. Null creates a new chat.
  * @param {Object} [callbacks]
  * @param {(content: string) => void} [callbacks.onToken] - Called with each streamed text chunk, in order.
- * @param {(meta: {session_id: string, status: string, used_tools: boolean}) => void} [callbacks.onDone] - Called once after the stream completes successfully.
+ * @param {(meta: {session_id: string, message_id: string, status: string, used_tools: boolean}) => void} [callbacks.onDone] - Called once after the stream completes successfully.
  * @returns {Promise<void>}
  */
 export async function sendChatMessage(raw_question, session_id = null, { onToken, onDone } = {}) {
@@ -386,6 +386,27 @@ export async function getChatHistory(sessionId) {
 // Delete a chat session by ID
 export async function deleteChatSession(sessionId) {
   return request(`${API_BASE_URL}/chats/${sessionId}`, { method: 'DELETE' });
+}
+
+/**
+ * Saves (creates or replaces) the user's feedback on one assistant message.
+ * @param {string} sessionId
+ * @param {string} messageId - The message `id` from history or the stream's `done` event.
+ * @param {{rating: 'up'|'down', reasons?: string[], comment?: string}} feedback
+ */
+export async function submitMessageFeedback(sessionId, messageId, { rating, reasons = [], comment = null }) {
+  return request(`${API_BASE_URL}/chats/${sessionId}/messages/${encodeURIComponent(messageId)}/feedback`, {
+    method: 'PUT',
+    headers: jsonHeaders,
+    body: JSON.stringify({ rating, reasons, comment }),
+  });
+}
+
+// Removes the user's feedback on one assistant message (un-selecting a thumb)
+export async function clearMessageFeedback(sessionId, messageId) {
+  return request(`${API_BASE_URL}/chats/${sessionId}/messages/${encodeURIComponent(messageId)}/feedback`, {
+    method: 'DELETE',
+  });
 }
 
 /**

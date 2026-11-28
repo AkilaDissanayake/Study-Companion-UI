@@ -1,16 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { SquarePen, Send, MessageSquareX } from 'lucide-react';
 import ChatMessage from './ChatMessage';
 import { sendChatMessage, getChatHistory } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import EmptyState from './ui/EmptyState';
 
-export default function ChatTab({ activeSessionId, setActiveSessionId, setRefreshSidebarTrigger }) {
+/**
+ * One chat conversation. ChatRoute remounts this component for every chat the
+ * user opens, so `sessionId` only changes here when a brand-new chat receives
+ * its id from the stream — which is then reported via `onSessionCreated` so it
+ * lands in the URL (and the sidebar's chat list).
+ */
+export default function ChatTab({ activeSessionId, onSessionCreated, onNewChat }) {
   const { userName, isLoading: isAuthLoading } = useAuth();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const [sessionId, setSessionId] = useState(activeSessionId || null);
+  const [initialSessionId] = useState(activeSessionId || null);
   const [chatNotFound, setChatNotFound] = useState(false);
 
   // 🚀 Smart scroll control: allows manual scrolling up without getting yanked down
@@ -20,33 +28,48 @@ export default function ChatTab({ activeSessionId, setActiveSessionId, setRefres
   const scrollContainerRef = useRef(null);
   const textareaRef = useRef(null);
 
-  // Load chat history when session changes
+  // An answer can still be streaming in after the user has opened another chat
+  // (which unmounts this one); it must not navigate them back to this chat.
+  const isMountedRef = useRef(false);
   useEffect(() => {
-    setChatNotFound(false);
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // Load the history of the chat this view was opened for (once per mount).
+  useEffect(() => {
+    if (!initialSessionId) return;
+    let cancelled = false;
 
     const loadSelectedChat = async () => {
-        if (!activeSessionId) return;
-
         setIsLoading(true);
         try {
-            const response = await getChatHistory(activeSessionId);
+            const response = await getChatHistory(initialSessionId);
+            if (cancelled) return;
             if (response.data && response.data.chat_state) {
-                setMessages(response.data.chat_state);
+                // Tag each message with its session so feedback targets the right chat.
+                setMessages(response.data.chat_state.map(m => ({ ...m, sessionId: initialSessionId })));
                 setAutoScrollEnabled(true);
             }
         } catch (error) {
+            if (cancelled) return;
             if (error.status === 404) {
                 setChatNotFound(true);
             } else {
                 console.error("Failed to load chat history:", error);
             }
         } finally {
-            setIsLoading(false);
+            if (!cancelled) setIsLoading(false);
         }
     };
 
     loadSelectedChat();
-  }, [activeSessionId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [initialSessionId]);
 
   // ==========================================
   // 🚀 BULLETPROOF SMART SCROLL ENGINE
@@ -83,14 +106,20 @@ export default function ChatTab({ activeSessionId, setActiveSessionId, setRefres
     return "Good evening";
   };
 
+  // ChatRoute navigates to a fresh /dashboard/chat, which remounts this view empty.
   const handleNewChat = () => {
-    setSessionId(null);
-    setMessages([]);
-    setAutoScrollEnabled(true);
+    onNewChat();
+  };
+
+  const handleFeedbackChange = (messageId, feedback) => {
+    setMessages(prev => prev.map(m => (m.id === messageId ? { ...m, feedback } : m)));
   };
 
   const handleSend = async () => {
-    if (!input.trim()) return;
+    // One answer at a time: a second send before a new chat has its id would
+    // otherwise start a second chat.
+    if (!input.trim() || isSending) return;
+    setIsSending(true);
 
     const msgId = `msg-${Date.now()}`;
     // `fresh` distinguishes a just-sent/just-received message (gets the
@@ -135,19 +164,27 @@ export default function ChatTab({ activeSessionId, setActiveSessionId, setRefres
           if (!botMessageStarted) {
             botMessageStarted = true;
             setIsLoading(false);
-            setMessages(prev => [...prev, { id: botMsgId, role: "bot", text: "", fresh: true }]);
+            setMessages(prev => [...prev, { id: botMsgId, role: "bot", text: "", fresh: true, streaming: true }]);
             flushTimer = setInterval(flush, 70);
           }
         },
-        onDone: ({ session_id: newSessionId }) => {
+        onDone: ({ session_id: newSessionId, message_id: messageId }) => {
           if (!sessionId && newSessionId) {
             setSessionId(newSessionId);
+            // Put the new chat in the URL: it survives a refresh, and the
+            // sidebar refetches its chat list so the chat shows up there.
+            if (isMountedRef.current) onSessionCreated(newSessionId);
           }
 
-          // 🚀 Trigger sidebar to auto-update chat list without manual page refresh
-          if (setRefreshSidebarTrigger) {
-            setRefreshSidebarTrigger(prev => prev + 1);
-          }
+          // Swap the temporary client id for the server's id so the answer can be rated.
+          flush();
+          setMessages(prev => prev.map(m => (
+            m.id === botMsgId
+              // `renderKey` keeps the React key stable so the bubble isn't remounted
+              // (and its entrance animation replayed) when the id changes.
+              ? { ...m, id: messageId || m.id, renderKey: botMsgId, sessionId: newSessionId || sessionId, streaming: false }
+              : m
+          )));
         },
       });
 
@@ -168,7 +205,10 @@ export default function ChatTab({ activeSessionId, setActiveSessionId, setRefres
       ]);
     } finally {
       if (flushTimer) clearInterval(flushTimer);
+      // Covers streams that ended without a `done` event (e.g. on error).
+      setMessages(prev => prev.map(m => (m.id === botMsgId ? { ...m, streaming: false } : m)));
       setIsLoading(false);
+      setIsSending(false);
       setAutoScrollEnabled(true);
       scrollToBottom("smooth");
     }
@@ -310,8 +350,17 @@ export default function ChatTab({ activeSessionId, setActiveSessionId, setRefres
             </div>
           ) : (
             messages.map((msg) => (
-              <div key={msg.id} id={msg.id} className={msg.fresh ? 'message-enter' : ''} style={{ width: '100%' }}>
-                <ChatMessage role={msg.role} text={msg.text} isError={msg.isError} />
+              <div key={msg.renderKey || msg.id} id={msg.id} className={msg.fresh ? 'message-enter' : ''} style={{ width: '100%' }}>
+                <ChatMessage
+                  role={msg.role}
+                  text={msg.text}
+                  isError={msg.isError}
+                  messageId={msg.id}
+                  sessionId={msg.sessionId}
+                  feedback={msg.feedback}
+                  isStreaming={msg.streaming}
+                  onFeedbackChange={handleFeedbackChange}
+                />
               </div>
             ))
           )}
@@ -426,7 +475,7 @@ export default function ChatTab({ activeSessionId, setActiveSessionId, setRefres
 
             <button
               onClick={handleSend}
-              disabled={isLoading || !input.trim()}
+              disabled={isLoading || isSending || !input.trim()}
               aria-label="Send message"
               style={{
                 position: 'absolute',
@@ -437,10 +486,10 @@ export default function ChatTab({ activeSessionId, setActiveSessionId, setRefres
                 margin: 0,
                 padding: 0,
                 borderRadius: 'var(--radius-full)',
-                backgroundColor: (isLoading || !input.trim()) ? 'transparent' : 'var(--color-primary-500)',
-                color: (isLoading || !input.trim()) ? 'var(--color-text-tertiary)' : 'var(--color-on-primary)',
+                backgroundColor: (isLoading || isSending || !input.trim()) ? 'transparent' : 'var(--color-primary-500)',
+                color: (isLoading || isSending || !input.trim()) ? 'var(--color-text-tertiary)' : 'var(--color-on-primary)',
                 border: 'none',
-                cursor: (isLoading || !input.trim()) ? 'not-allowed' : 'pointer',
+                cursor: (isLoading || isSending || !input.trim()) ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
