@@ -262,11 +262,15 @@ export async function getUserFiles() {
 /**
  * Downloads a specific file as a raw binary Blob.
  * @param {string} filename - The name of the file to download.
- * @param {string} subject - The folder/subject where the file is located.
+ * @param {string} [subject] - The folder/subject where the file is located ("root" for unfiled
+ *   uploads). Omit it when only the filename is known (chat citations): the backend then
+ *   searches all of the user's subjects.
  * @returns {Promise<Blob>} The raw file data.
  */
 export async function downloadFileBlob(filename, subject) {
-  const url = `${API_BASE_URL}/files/download?filename=${encodeURIComponent(filename)}&subject=${encodeURIComponent(subject)}`;
+  const params = new URLSearchParams({ filename });
+  if (subject) params.set('subject', subject);
+  const url = `${API_BASE_URL}/files/download?${params}`;
   let res;
   try {
     res = await fetch(url, { method: 'GET', credentials: 'include' });

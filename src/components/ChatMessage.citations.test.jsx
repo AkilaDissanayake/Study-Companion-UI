@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ChatMessage from './ChatMessage';
@@ -22,7 +21,6 @@ describe('ChatMessage citation rendering', () => {
       <ChatMessage
         role="bot"
         text="See [Bio101.pdf (Chunk 3)](file://Bio101.pdf) for details."
-        currentSubject="Biology"
       />
     );
 
@@ -32,18 +30,30 @@ describe('ChatMessage citation rendering', () => {
     expect(chip.getAttribute('title')).toContain('Chunk 3');
   });
 
-  it('clicking a file citation chip still triggers the existing blob-download flow', () => {
+  it('clicking a file citation chip downloads the file by name alone, so the backend finds its subject folder', () => {
     render(
       <ChatMessage
         role="bot"
         text="See [Bio101.pdf (Chunk 3)](file://Bio101.pdf) for details."
-        currentSubject="Biology"
       />
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Bio101\.pdf/i }));
 
-    expect(downloadFileBlob).toHaveBeenCalledWith('Bio101.pdf', 'Biology');
+    expect(downloadFileBlob).toHaveBeenCalledWith('Bio101.pdf');
+  });
+
+  it('decodes URL-encoded file names in citations', () => {
+    render(
+      <ChatMessage
+        role="bot"
+        text="See [Lecture Notes.pdf (Chunk 1)](file://Lecture%20Notes.pdf)."
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Lecture Notes\.pdf/i }));
+
+    expect(downloadFileBlob).toHaveBeenCalledWith('Lecture Notes.pdf');
   });
 
   it('falls back to the hostname when the model wrote the raw URL as the link text', () => {

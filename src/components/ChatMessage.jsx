@@ -65,6 +65,16 @@ function stripChunkSuffix(label) {
   return label.replace(/\s*\(chunk\s+\d+\)\s*$/i, '').trim();
 }
 
+// file://<filename> — names with spaces may arrive URL-encoded (file://My%20Notes.pdf).
+function citedFilename(href) {
+  const raw = href.slice('file://'.length);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 const citationChipStyle = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -110,7 +120,9 @@ export default function ChatMessage({ role, text, isError, currentSubject = "Gen
   const handleFileClick = async (e, filename) => {
     e.preventDefault();
     try {
-      const blob = await downloadFileBlob(filename, currentSubject);
+      // A citation only names the file, not its subject folder — leaving the
+      // subject out makes the backend search the user's own folders for it.
+      const blob = await downloadFileBlob(filename);
       const fileUrl = window.URL.createObjectURL(blob);
       window.open(fileUrl, '_blank');
       setTimeout(() => window.URL.revokeObjectURL(fileUrl), 10000);
@@ -164,7 +176,7 @@ export default function ChatMessage({ role, text, isError, currentSubject = "Gen
 
                     // Local file citation, e.g. [Bio101.pdf (Chunk 3)](file://Bio101.pdf)
                     if (href && href.startsWith('file://')) {
-                      const filename = href.replace('file://', '');
+                      const filename = citedFilename(href);
                       const displayLabel = stripChunkSuffix(rawLabel) || filename;
                       return (
                         <button
