@@ -46,6 +46,8 @@ npm test
 
 This runs the Vitest suite: 4 files, 26 tests covering the streaming chat client, the chat view (rendered through `ChatRoute`, including switching chats and new-chat URLs), chat citation rendering and message feedback. The tests use React Testing Library and jsdom, and need no backend or network access because everything is mocked.
 
+GitHub Actions runs `npm ci`, the tests and the production build on every push and pull request (`.github/workflows/tests.yml`). Lint isn't part of that run yet, because it still fails.
+
 ## Other scripts
 
 ```bash
