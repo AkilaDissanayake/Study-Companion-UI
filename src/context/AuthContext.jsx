@@ -16,6 +16,7 @@ export function AuthProvider({ children }) {
   const [userId, setUserId] = useState('');
   const [userName, setUserName] = useState(localStorage.getItem('userName') || 'User');
   const [userEmail, setUserEmail] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true); // Helps prevent flashing the login screen
 
   useEffect(() => {
@@ -24,6 +25,7 @@ export function AuthProvider({ children }) {
         const data = await api.checkAuthSession();
         setUserId(data.user_id);
         if (data.email) setUserEmail(data.email);
+        setIsAdmin(Boolean(data.is_admin));
         if (data.name) {
           setUserName(data.name);
           localStorage.setItem('userName', data.name);
@@ -49,6 +51,10 @@ export function AuthProvider({ children }) {
     setUserName(name);
     setUserEmail(email);
     localStorage.setItem('userName', name);
+    // Login responses don't carry the admin flag; ask the session probe once.
+    api.checkAuthSession()
+      .then((data) => setIsAdmin(Boolean(data.is_admin)))
+      .catch(() => setIsAdmin(false));
   };
 
   const logout = async () => {
@@ -60,6 +66,7 @@ export function AuthProvider({ children }) {
     setUserId('');
     setUserName('User');
     setUserEmail('');
+    setIsAdmin(false);
     localStorage.removeItem('userName');
   };
 
@@ -72,6 +79,7 @@ export function AuthProvider({ children }) {
     setUserId('');
     setUserName('User');
     setUserEmail('');
+    setIsAdmin(false);
     localStorage.removeItem('userName');
   };
 
@@ -80,6 +88,7 @@ export function AuthProvider({ children }) {
     userId,
     userName,
     userEmail,
+    isAdmin,
     isLoading,
     login,
     logout,

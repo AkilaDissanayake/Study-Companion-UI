@@ -76,6 +76,15 @@ export async function checkAuthSession() {
 }
 
 /**
+ * Per-day operational metrics for admins (GET /admin/metrics).
+ * @param {number} [days=7] - How many UTC days to return, today included.
+ * @returns {Promise<{data: {days: Object[], since_startup: Object}}>}
+ */
+export async function getAdminMetrics(days = 7) {
+  return request(`${API_BASE_URL}/admin/metrics?days=${encodeURIComponent(days)}`, { method: 'GET' });
+}
+
+/**
  * Sends the Google OAuth token to the backend for verification.
  * @param {string} googleToken - The JWT provided by Google Login.
  * @returns {Promise<{user_id: string, config: Object}>} User ID and their saved preferences.

@@ -23,6 +23,7 @@ import ChatRoute from './pages/dashboard/ChatRoute';
 import AssessmentsPage from './pages/dashboard/AssessmentsPage';
 import LibraryRoute from './pages/dashboard/LibraryRoute';
 import SettingsRoute from './pages/dashboard/SettingsRoute';
+import AdminRoute from './pages/dashboard/AdminRoute';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicOnlyRoute from './components/PublicOnlyRoute';
 import { useAuth } from './context/AuthContext';
@@ -76,6 +77,7 @@ function App() {
         <Route path="assessments" element={<AssessmentsPage />} />
         <Route path="library" element={<LibraryRoute />} />
         <Route path="settings" element={<SettingsRoute />} />
+        <Route path="admin" element={<AdminRoute />} />
         <Route path="*" element={<Navigate to="overview" replace />} />
       </Route>
 

@@ -20,9 +20,11 @@ import {
   Wand2,
   Trash2,
   Search,
+  BarChart3,
 } from 'lucide-react';
 import { getSidebarChats, deleteChatSession, generateChatQuiz, getDueFlashcards } from '../services/api';
 import { useNotify } from '../context/NotificationContext';
+import { useAuth } from '../context/AuthContext';
 import ConfirmDialog from './ConfirmDialog';
 import IconButton from './ui/IconButton';
 import { Input } from './ui/Input';
@@ -35,6 +37,9 @@ const NAV_ITEMS = [
   { to: '/dashboard/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
+// Shown only to admins (users.is_admin).
+const ADMIN_ITEM = { to: '/dashboard/admin', label: 'Admin', icon: BarChart3 };
+
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
 // Resets a native <button> to look unstyled, so it can carry arbitrary
@@ -45,6 +50,8 @@ const buttonReset = { all: 'unset', cursor: 'pointer', boxSizing: 'border-box' }
 
 export default function Sidebar({ isCollapsed, setIsCollapsed, isMobileOpen, onCloseMobile }) {
   const notify = useNotify();
+  const { isAdmin } = useAuth();
+  const navItems = isAdmin ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS;
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -201,7 +208,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, isMobileOpen, onC
 
         {/* ── Navigation ── */}
         <ul className="m-0 list-none overflow-y-auto py-2">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+          {navItems.map(({ to, label, icon: Icon }) => {
             const isActive = location.pathname === to;
             return (
               <React.Fragment key={to}>
