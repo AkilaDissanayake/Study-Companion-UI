@@ -192,3 +192,13 @@ describe('ChatTab streaming send flow', () => {
     expect(screen.getByText(/Internal Server Error/i)).toBeInTheDocument();
   });
 });
+
+describe('ChatTab daily limit', () => {
+  it('shows the limit message instead of a connection error when the budget is used up', async () => {
+    api.sendChatMessage.mockRejectedValue(Object.assign(new Error("You've reached today's AI usage limit. It resets at midnight UTC."), { status: 429 }));
+    renderChat();
+    await send('Explain entropy');
+    expect(await screen.findByText(/Daily AI limit reached\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Connection failed/)).not.toBeInTheDocument();
+  });
+});

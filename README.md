@@ -44,7 +44,7 @@ The app opens on `http://localhost:5173` by default. The backend's CORS config o
 npm test
 ```
 
-This runs the Vitest suite: 4 files, 26 tests covering the streaming chat client, the chat view (rendered through `ChatRoute`, including switching chats and new-chat URLs), chat citation rendering and message feedback. The tests use React Testing Library and jsdom, and need no backend or network access because everything is mocked.
+This runs the Vitest suite: 7 files, 38 tests covering the streaming chat client, session-expiry handling, the chat view (rendered through `ChatRoute`, including switching chats, new-chat URLs and the daily-limit message), chat citation rendering, message feedback, the usage meter and the admin page. The tests use React Testing Library and jsdom, and need no backend or network access because everything is mocked.
 
 GitHub Actions runs `npm ci`, the tests and the production build on every push and pull request (`.github/workflows/tests.yml`). Lint isn't part of that run yet, because it still fails.
 

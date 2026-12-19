@@ -4,6 +4,7 @@ import ChatMessage from './ChatMessage';
 import { sendChatMessage, getChatHistory } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import EmptyState from './ui/EmptyState';
+import UsageMeter from './UsageMeter';
 
 /**
  * One chat conversation. ChatRoute remounts this component for every chat the
@@ -17,6 +18,7 @@ export default function ChatTab({ activeSessionId, onSessionCreated, onNewChat }
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [usageRefresh, setUsageRefresh] = useState(0);   // refetch the usage meter after each answer
   const [sessionId, setSessionId] = useState(activeSessionId || null);
   const [initialSessionId] = useState(activeSessionId || null);
   const [chatNotFound, setChatNotFound] = useState(false);
@@ -193,12 +195,16 @@ export default function ChatTab({ activeSessionId, onSessionCreated, onNewChat }
     } catch (error) {
       console.error("Chat Error:", error);
       flush();
+      // 429 = today's AI budget is used up: say so plainly instead of "Connection failed".
+      const text = error.status === 429
+        ? `**Daily AI limit reached.** ${error.message || "You've used today's AI budget. It resets at midnight UTC."}`
+        : `**System Error:** Connection failed.\n\n*Details: ${error.message}*`;
       setMessages(prev => [
         ...prev,
         {
           id: `error-${Date.now()}`,
           role: "bot",
-          text: `**System Error:** Connection failed.\n\n*Details: ${error.message}*`,
+          text,
           isError: true,
           fresh: true
         }
@@ -209,6 +215,7 @@ export default function ChatTab({ activeSessionId, onSessionCreated, onNewChat }
       setMessages(prev => prev.map(m => (m.id === botMsgId ? { ...m, streaming: false } : m)));
       setIsLoading(false);
       setIsSending(false);
+      setUsageRefresh(n => n + 1);
       setAutoScrollEnabled(true);
       scrollToBottom("smooth");
     }
@@ -500,6 +507,7 @@ export default function ChatTab({ activeSessionId, onSessionCreated, onNewChat }
             </button>
 
           </div>
+          <UsageMeter refreshKey={usageRefresh} />
         </div>
 
       </div>

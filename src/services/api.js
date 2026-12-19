@@ -76,6 +76,15 @@ export async function checkAuthSession() {
 }
 
 /**
+ * Today's AI token usage against the user's daily budget (GET /usage).
+ * @returns {Promise<{used_today: number, daily_budget: number, unlimited: boolean, remaining: number|null}>}
+ */
+export async function getUsage() {
+  const json = await request(`${API_BASE_URL}/usage`, { method: 'GET' });
+  return json.data ?? json;
+}
+
+/**
  * Per-day operational metrics for admins (GET /admin/metrics).
  * @param {number} [days=7] - How many UTC days to return, today included.
  * @returns {Promise<{data: {days: Object[], since_startup: Object}}>}
@@ -91,7 +100,7 @@ export async function getAdminMetrics(days = 7) {
  *   Note: The backend returns { status, data }, we unwrap to data here for consistency.
  */
 export async function loginWithGoogle(googleToken) {
-  const json = await request(`${API_BASE_URL}/login/google?token=${googleToken}`, { method: 'POST' });
+  const json = await request(`${API_BASE_URL}/login/google?token=${googleToken}`, { method: 'POST' }, true);
   // The /login/google endpoint returns { status: 'success', data: { user_id, config } }
   return json.data ?? json;
 }
@@ -106,7 +115,7 @@ export async function signup(payload) {
     method: 'POST',
     headers: jsonHeaders,
     body: JSON.stringify(payload),
-  });
+  }, true); // not a session request: a 401/403 here must not show "Session expired"
 }
 
 /**
@@ -120,7 +129,7 @@ export async function loginWithPassword(payload) {
     method: 'POST',
     headers: jsonHeaders,
     body: JSON.stringify(payload),
-  });
+  }, true); // not a session request: a 401/403 here must not show "Session expired"
   return json.data ?? json;
 }
 
@@ -133,7 +142,7 @@ export async function verifyEmail(token) {
     method: 'POST',
     headers: jsonHeaders,
     body: JSON.stringify({ token }),
-  });
+  }, true); // not a session request: a 401/403 here must not show "Session expired"
 }
 
 /**
@@ -146,7 +155,7 @@ export async function requestPasswordReset(email) {
     method: 'POST',
     headers: jsonHeaders,
     body: JSON.stringify({ email }),
-  });
+  }, true); // not a session request: a 401/403 here must not show "Session expired"
 }
 
 /**
@@ -158,7 +167,7 @@ export async function resetPassword({ token, newPassword }) {
     method: 'POST',
     headers: jsonHeaders,
     body: JSON.stringify({ token, new_password: newPassword }),
-  });
+  }, true); // not a session request: a 401/403 here must not show "Session expired"
 }
 
 /**
