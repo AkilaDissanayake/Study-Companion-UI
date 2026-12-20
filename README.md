@@ -36,7 +36,7 @@ cp .env.example .env
 npm run dev
 ```
 
-The app opens on `http://localhost:5173` by default. The backend's CORS config only allows exactly that origin, so keep the default port unless you also change it in the backend's `main.py`.
+The app opens on `http://localhost:5173` by default. The backend's CORS only allows the origins in its `FRONTEND_URL` setting (default `http://localhost:5173`), so set that if you serve the app elsewhere.
 
 ## Testing
 
@@ -46,12 +46,12 @@ npm test
 
 This runs the Vitest suite: 7 files, 38 tests covering the streaming chat client, session-expiry handling, the chat view (rendered through `ChatRoute`, including switching chats, new-chat URLs and the daily-limit message), chat citation rendering, message feedback, the usage meter and the admin page. The tests use React Testing Library and jsdom, and need no backend or network access because everything is mocked.
 
-GitHub Actions runs `npm ci`, the tests and the production build on every push and pull request (`.github/workflows/tests.yml`). Lint isn't part of that run yet, because it still fails.
+GitHub Actions runs `npm ci`, lint, the tests and the production build on every push and pull request (`.github/workflows/tests.yml`).
 
 ## Other scripts
 
 ```bash
-npm run lint     # ESLint — currently fails with 52 problems, mostly unused `React` imports
+npm run lint     # ESLint, clean; CI fails on any problem
 npm run build    # Production build (one ~1.4 MB JS chunk; no code splitting yet)
 npm run preview  # Preview the production build locally
 ```

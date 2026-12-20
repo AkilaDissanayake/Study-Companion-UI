@@ -5,7 +5,6 @@
  * already-logged-in user is redirected straight to /dashboard instead of
  * seeing the login/signup form again.
  */
-import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useForceLightTheme from '../hooks/useForceLightTheme';

@@ -2,7 +2,7 @@
  * @file FileManagerTab.jsx
  * @description Unified tab for uploading files, creating subjects, and viewing documents.
  */
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Search, Folder, FolderOpen, FileText, X, ChevronDown, ChevronRight, RefreshCw, CheckCircle2, XCircle, Upload, FolderSearch } from 'lucide-react';
 import Card from './ui/Card';
 import Button from './ui/Button';

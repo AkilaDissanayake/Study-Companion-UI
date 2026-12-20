@@ -7,7 +7,6 @@
  * --color-accent-* / --ease-celebrate tokens in index.css. Pure CSS animation,
  * so it automatically respects the app's prefers-reduced-motion rule.
  */
-import React from 'react';
 import { PartyPopper } from 'lucide-react';
 import Modal from './ui/Modal';
 import Button from './ui/Button';

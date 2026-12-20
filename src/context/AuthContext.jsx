@@ -5,7 +5,7 @@
  * Wraps the application to provide user ID, name, and login/logout methods 
  * without needing to pass props down through multiple components.
  */
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import * as api from '../services/api';
 
 // 1. Create the Context
@@ -30,8 +30,7 @@ export function AuthProvider({ children }) {
           setUserName(data.name);
           localStorage.setItem('userName', data.name);
         }
-      } catch (err) {
-
+      } catch {
         console.log("No active session found.");
       } finally {
         setIsLoading(false);

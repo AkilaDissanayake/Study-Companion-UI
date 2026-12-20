@@ -8,7 +8,7 @@
  * alongside the quiz progress bar's use of the same effect (reduces
  * mid-quiz anxiety, see QuizzesTab.jsx).
  */
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Flame, ClipboardList, MessageSquare, FolderOpen, ArrowRight } from 'lucide-react';
 import Card from './ui/Card';
 import Button from './ui/Button';

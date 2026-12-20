@@ -4,7 +4,6 @@
  * Log in / Start Free Trial), hero section, and the pricing tiers. Signing
  * up doubles as starting the free trial; there's no separate opt-in step.
  */
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { MessageSquareText, FileSearch, ClipboardList, Flame, Moon, ShieldCheck } from 'lucide-react';
 import Button from '../components/ui/Button';

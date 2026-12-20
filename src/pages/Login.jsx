@@ -4,7 +4,7 @@
  * the Google Sign-In button and an email/password form, plus links to
  * signup and the forgot-password flow.
  */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import heroImage from '../assets/hero.png';

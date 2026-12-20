@@ -3,7 +3,7 @@
  * @description Confirms an email address using the token from the
  * verification email (?token= in the URL), fired once on mount.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import heroImage from '../assets/hero.png';
 import Button from '../components/ui/Button';

@@ -5,7 +5,7 @@
  * CTA links to /signup — there's no payment flow yet, so every tier just
  * drives account creation for now.
  */
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import Card from './ui/Card';

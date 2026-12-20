@@ -6,7 +6,7 @@
  * answered wrong (see main.py's /quizzes/{quiz_id}/grade). Two views:
  * today's due-card review (default), and a deck management list.
  */
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Layers, Trash2 } from 'lucide-react';
 import Card from './ui/Card';
 import Button from './ui/Button';

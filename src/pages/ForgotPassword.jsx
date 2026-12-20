@@ -4,7 +4,7 @@
  * generic confirmation regardless of whether the email is registered —
  * the backend intentionally never reveals that (see /auth/forgot-password).
  */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import heroImage from '../assets/hero.png';
 import Button from '../components/ui/Button';

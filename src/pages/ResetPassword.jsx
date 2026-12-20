@@ -3,7 +3,7 @@
  * @description Sets a new password using the single-use token from the
  * password-reset email (?token= in the URL).
  */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import heroImage from '../assets/hero.png';
 import Button from '../components/ui/Button';

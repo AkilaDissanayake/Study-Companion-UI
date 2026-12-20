@@ -1,4 +1,3 @@
-import React from 'react';
 
 const TONES = {
   neutral: { bg: 'var(--color-surface-hover)', color: 'var(--color-text-secondary)' },

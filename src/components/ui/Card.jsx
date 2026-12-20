@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import { forwardRef } from 'react';
 
 /**
  * `as` lets a Card render as a real interactive element (e.g. `as="button"`)

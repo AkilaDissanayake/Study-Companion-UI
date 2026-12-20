@@ -4,7 +4,7 @@
  * NOT logged in yet — the backend requires email verification first — so
  * this shows a "check your email" confirmation instead of redirecting.
  */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import heroImage from '../assets/hero.png';

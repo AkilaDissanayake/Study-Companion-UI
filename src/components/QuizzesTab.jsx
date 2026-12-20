@@ -1,5 +1,5 @@
 // components/QuizzesTab.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Check, X, ClipboardList, Trash2 } from 'lucide-react';
 import { getMyQuizzes, getQuizById, submitQuizAnswers, deleteQuiz, getStatsSummary, ackMilestone } from '../services/api';
 import { useNotify } from '../context/NotificationContext';
@@ -18,10 +18,8 @@ import useInView from '../hooks/useInView';
 // threshold instead of only ever turning green on a perfect score.
 const PASSING_SCORE_RATIO = 0.6;
 
-// Extracted as a pure, exported function purely so the passing-score
-// boundary can be unit-tested directly (see QuizzesTab.test.js) without
-// rendering the whole component.
-export function getScoreTone(score, total) {
+// The badge tone for a score: success at or above PASSING_SCORE_RATIO.
+function getScoreTone(score, total) {
   if (!total) return 'warning';
   return score / total >= PASSING_SCORE_RATIO ? 'success' : 'warning';
 }
@@ -77,32 +75,19 @@ export default function QuizzesTab({ activeQuizId, setActiveQuizId }) {
   const [celebrationQueue, setCelebrationQueue] = useState([]);
   const activeCelebration = celebrationQueue[0] || null;
 
-  useEffect(() => {
-    fetchQuizList();
-  }, []);
+  const fetchQuizList = useCallback(async () => {
+    const run = async () => {
+      try {
+        const res = await getMyQuizzes();
+        if (res.status === 'success') setQuizList(res.data);
+      } catch (err) {
+        notify.error(err.message || 'Could not load your quizzes.', { retry: run });
+      }
+    };
+    await run();
+  }, [notify]);
 
-  useEffect(() => {
-    if (activeQuizId) {
-      loadQuiz(activeQuizId);
-    } else {
-      setCurrentQuiz(null);
-      setGradingResults(null);
-      setSelectedAnswers({});
-      setCurrentQuestionIndex(0);
-      setQuizNotFound(false);
-    }
-  }, [activeQuizId]);
-
-  const fetchQuizList = async () => {
-    try {
-      const res = await getMyQuizzes();
-      if (res.status === 'success') setQuizList(res.data);
-    } catch (err) {
-      notify.error(err.message || 'Could not load your quizzes.', { retry: fetchQuizList });
-    }
-  };
-
-  const loadQuiz = async (quizId) => {
+  const loadQuiz = useCallback(async function load(quizId) {
     setQuizNotFound(false);
     try {
       const res = await getQuizById(quizId);
@@ -117,10 +102,33 @@ export default function QuizzesTab({ activeQuizId, setActiveQuizId }) {
       if (err.status === 404) {
         setQuizNotFound(true);
       } else {
-        notify.error(err.message || 'Failed to load quiz.', { retry: () => loadQuiz(quizId) });
+        notify.error(err.message || 'Failed to load quiz.', { retry: () => load(quizId) });
       }
     }
-  };
+  }, [notify, setActiveQuizId]);
+
+  useEffect(() => {
+    fetchQuizList();
+  }, [fetchQuizList]);
+
+  // Leaving a quiz (activeQuizId cleared) resets the quiz view. Done while
+  // rendering, when the id changes, rather than in an effect, so there's no
+  // extra render with stale quiz state.
+  const [shownQuizId, setShownQuizId] = useState(activeQuizId);
+  if (activeQuizId !== shownQuizId) {
+    setShownQuizId(activeQuizId);
+    if (!activeQuizId) {
+      setCurrentQuiz(null);
+      setGradingResults(null);
+      setSelectedAnswers({});
+      setCurrentQuestionIndex(0);
+      setQuizNotFound(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeQuizId) loadQuiz(activeQuizId);
+  }, [activeQuizId, loadQuiz]);
 
   // --- TOGGLE SELECTION LOGIC (unchanged) ---
   const handleSelect = (qIndex, option) => {

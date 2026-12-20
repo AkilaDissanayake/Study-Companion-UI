@@ -5,7 +5,6 @@
  * Redirects to /login while the session check is resolving would flash the
  * login screen, so it waits for AuthContext's isLoading to settle first.
  */
-import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 

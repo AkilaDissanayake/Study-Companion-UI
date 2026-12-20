@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { SquarePen, Send, MessageSquareX } from 'lucide-react';
 import ChatMessage from './ChatMessage';
 import { sendChatMessage, getChatHistory } from '../services/api';
@@ -76,7 +76,7 @@ export default function ChatTab({ activeSessionId, onSessionCreated, onNewChat }
   // ==========================================
   // 🚀 BULLETPROOF SMART SCROLL ENGINE
   // ==========================================
-  const scrollToBottom = (behavior = "smooth") => {
+  const scrollToBottom = useCallback((behavior = "smooth") => {
     if (!autoScrollEnabled) return;
 
     requestAnimationFrame(() => {
@@ -84,14 +84,12 @@ export default function ChatTab({ activeSessionId, onSessionCreated, onNewChat }
         messagesEndRef.current?.scrollIntoView({ behavior, block: "end" });
       }, 50);
     });
-  };
+  }, [autoScrollEnabled]);
 
   // Trigger auto-scroll only if enabled
   useEffect(() => {
-    if (autoScrollEnabled) {
-      scrollToBottom();
-    }
-  }, [messages, isLoading]);
+    scrollToBottom();
+  }, [messages, isLoading, scrollToBottom]);
 
   // Detect manual user scrolling
   const handleScroll = (e) => {

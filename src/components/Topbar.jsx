@@ -5,7 +5,7 @@
  * Below 768px also shows a hamburger button that opens the Sidebar drawer.
  */
 
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { LogOut, Menu, Flame } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Avatar from './ui/Avatar';

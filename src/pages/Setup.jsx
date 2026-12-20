@@ -5,7 +5,7 @@
  * /dashboard when the user saves or skips.
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { X, Sun, Moon, CheckCircle } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';

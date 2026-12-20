@@ -58,22 +58,23 @@ export function useFileManager() {
     } catch (error) {
       notify.error(error.message || 'Could not load your subjects.');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [notify]);
 
   const fetchUserFiles = useCallback(async () => {
-    setIsLoadingFiles(true);
-    try {
-      // Same envelope shape as getSubjects() — files live under .data.files.
-      const res = await api.getUserFiles();
-      setUploadedFiles(res.data?.files || []);
-    } catch (error) {
-      notify.error(error.message || 'Could not load your files.', { retry: fetchUserFiles });
-    } finally {
-      setIsLoadingFiles(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const run = async () => {
+      setIsLoadingFiles(true);
+      try {
+        // Same envelope shape as getSubjects() — files live under .data.files.
+        const res = await api.getUserFiles();
+        setUploadedFiles(res.data?.files || []);
+      } catch (error) {
+        notify.error(error.message || 'Could not load your files.', { retry: run });
+      } finally {
+        setIsLoadingFiles(false);
+      }
+    };
+    await run();
+  }, [notify]);
 
   // ==========================================
   // UPLOAD

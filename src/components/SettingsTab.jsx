@@ -3,7 +3,7 @@
  * @description Allows the user to view their profile and update UI preferences
  * like Theme (Light/Dark) and Language.
  */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Sun, Moon, Check, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Card from './ui/Card';

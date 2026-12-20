@@ -5,7 +5,7 @@
  * toast from anywhere, including plain modules like api.js via a registered
  * bridge (see App.jsx + services/api.js's registerApiHandlers).
  */
-import React, { createContext, useContext, useCallback, useRef, useState } from 'react';
+import { createContext, useContext, useCallback, useRef, useState, useMemo } from 'react';
 import ToastContainer from '../components/ui/ToastContainer';
 
 const NotificationContext = createContext();
@@ -71,13 +71,15 @@ export function NotificationProvider({ children }) {
     return id;
   }, [dismiss]);
 
-  const notify = {
+  // Stable across renders, so components can list `notify` as an effect or
+  // callback dependency without re-running every time a toast appears.
+  const notify = useMemo(() => ({
     success: (message, opts) => addToast('success', message, opts),
     error: (message, opts) => addToast('error', message, opts),
     warning: (message, opts) => addToast('warning', message, opts),
     info: (message, opts) => addToast('info', message, opts),
     dismiss,
-  };
+  }), [addToast, dismiss]);
 
   return (
     <NotificationContext.Provider value={notify}>

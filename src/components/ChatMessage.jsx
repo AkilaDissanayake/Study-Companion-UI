@@ -167,11 +167,11 @@ export default function ChatMessage({
               rawText={rawContent}
               mdProps={{
                 components: {
-                  p({ node, children }) { return <p style={{ margin: '0 0 10px 0', lineHeight: '1.65', wordBreak: 'break-word' }}>{children}</p>; },
-                  ul({ node, children }) { return <ul style={{ margin: '0 0 10px 0', paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px' }}>{children}</ul>; },
-                  ol({ node, children }) { return <ol style={{ margin: '0 0 10px 0', paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px' }}>{children}</ol>; },
-                  li({ node, children }) { return <li style={{ margin: 0, lineHeight: '1.5' }}>{children}</li>; },
-                  h3({ node, children }) { return <h3 style={{ fontSize: '1.1rem', margin: '14px 0 6px 0' }}>{children}</h3>; },
+                  p({ children }) { return <p style={{ margin: '0 0 10px 0', lineHeight: '1.65', wordBreak: 'break-word' }}>{children}</p>; },
+                  ul({ children }) { return <ul style={{ margin: '0 0 10px 0', paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px' }}>{children}</ul>; },
+                  ol({ children }) { return <ol style={{ margin: '0 0 10px 0', paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px' }}>{children}</ol>; },
+                  li({ children }) { return <li style={{ margin: 0, lineHeight: '1.5' }}>{children}</li>; },
+                  h3({ children }) { return <h3 style={{ fontSize: '1.1rem', margin: '14px 0 6px 0' }}>{children}</h3>; },
                   code({ node, inline, className, children, ...props }) {
                     const match = /language-(\w+)/.exec(className || '');
                     return !inline && match ? (
@@ -251,7 +251,7 @@ export default function ChatMessage({
                             backgroundColor: 'var(--color-on-primary)' /* generated charts often bake in a white background; keep it consistent regardless of theme */
                           }}
                           loading="lazy"
-                          onError={(e) => console.error("Failed to load image in DOM:", src)}
+                          onError={() => console.error("Failed to load image in DOM:", src)}
                         />
                         {alt && (
                           <span style={{ display: 'block', marginTop: '8px', fontSize: '0.85em', color: 'var(--color-text-secondary)' }}>

@@ -5,7 +5,7 @@
  * Below 768px it becomes an off-canvas drawer (see `isMobileOpen`/`onCloseMobile`).
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   PanelLeftClose,
@@ -99,22 +99,24 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, isMobileOpen, onC
     };
   }, []);
 
+  const fetchChats = useCallback(async () => {
+    const run = async () => {
+      try {
+        const res = await getSidebarChats();
+        if (res.data) setChatHistory(res.data);
+      } catch (err) {
+        notify.error(err.message || 'Could not load your chat history.', { retry: run });
+      }
+    };
+    await run();
+  }, [notify]);
+
   // Fetch chat list whenever the chat route is active or the session changes
   useEffect(() => {
     if (isChatRoute) {
       fetchChats();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isChatRoute, activeSessionId]);
-
-  const fetchChats = async () => {
-    try {
-      const res = await getSidebarChats();
-      if (res.data) setChatHistory(res.data);
-    } catch (err) {
-      notify.error(err.message || 'Could not load your chat history.', { retry: fetchChats });
-    }
-  };
+  }, [isChatRoute, activeSessionId, fetchChats]);
 
   // ── Actions ──────────────────────────────────────────────────────────
 

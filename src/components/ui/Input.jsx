@@ -1,4 +1,3 @@
-import React from 'react';
 
 const fieldStyle = ({ iconLeft, style }) => ({
   width: '100%',
